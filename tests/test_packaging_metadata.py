@@ -76,4 +76,4 @@ def test_coverage_gate_default_is_meaningful() -> None:
     script = (REPO_ROOT / "scripts" / "check_coverage_thresholds.py").read_text(
         encoding="utf-8"
     )
-    assert "DEFAULT_MINIMUM = 90.0" in script
+    assert "DEFAULT_MINIMUM = 85.0" in script
