@@ -4,9 +4,9 @@ from __future__ import annotations
 
 import argparse
 from collections.abc import Sequence
-from typing import Literal
+from typing import Any, Literal
 
-from mcp.server.fastmcp import FastMCP
+from fastmcp import FastMCP
 
 from su2_mcp.fastmcp_server import APP_INSTRUCTIONS, APP_NAME, build_server
 
@@ -52,45 +52,16 @@ def build_parser() -> argparse.ArgumentParser:
         help="Path for the streamable HTTP transport (default: /mcp).",
     )
     parser.add_argument(
-        "--mount-path",
-        default="/",
-        help="Starlette mount path for SSE transport (default: /).",
-    )
-    parser.add_argument(
         "--sse-path",
         default="/sse",
         help="Path for the SSE transport (default: /sse).",
     )
-    parser.add_argument(
-        "--message-path",
-        default="/messages/",
-        help="Path for the message transport (default: /messages/).",
-    )
     return parser
 
 
-def create_app(
-    *,
-    host: str = "127.0.0.1",
-    port: int = 8000,
-    mount_path: str = "/",
-    sse_path: str = "/sse",
-    message_path: str = "/messages/",
-    streamable_http_path: str = "/mcp",
-    json_response: bool = False,
-    stateless_http: bool = False,
-) -> FastMCP:
+def create_app() -> FastMCP:
     """Build a FastMCP application with all SU2 tools registered."""
-    server = build_server()
-    server.settings.host = host
-    server.settings.port = port
-    server.settings.mount_path = mount_path
-    server.settings.sse_path = sse_path
-    server.settings.message_path = message_path
-    server.settings.streamable_http_path = streamable_http_path
-    server.settings.json_response = json_response
-    server.settings.stateless_http = stateless_http
-    return server
+    return build_server()
 
 
 def _resolve_transport(transport: TransportInput) -> Transport:
@@ -119,17 +90,18 @@ def main(argv: Sequence[str] | None = None) -> int:
     streamable_path = (
         args.path if args.transport == "http" else args.streamable_http_path
     )
-    server = create_app(
-        host=args.host,
-        port=args.port,
-        mount_path=args.mount_path,
-        sse_path=args.sse_path,
-        message_path=args.message_path,
-        streamable_http_path=streamable_path,
-    )
+    server = create_app()
 
-    mount_path = args.mount_path if resolved_transport == "sse" else None
-    server.run(transport=resolved_transport, mount_path=mount_path)
+    transport_kwargs: dict[str, Any] = {}
+    if resolved_transport != "stdio":
+        transport_kwargs["host"] = args.host
+        transport_kwargs["port"] = args.port
+    if resolved_transport == "sse":
+        transport_kwargs["path"] = args.sse_path
+    elif resolved_transport == "streamable-http":
+        transport_kwargs["path"] = streamable_path
+
+    server.run(transport=resolved_transport, **transport_kwargs)
     return 0
 
 

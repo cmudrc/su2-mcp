@@ -54,7 +54,7 @@ su2-mcp --transport streamable-http --host 127.0.0.1 --port 8002 --streamable-ht
 ### Server-Sent Events (SSE)
 
 ```bash
-su2-mcp --transport sse --host 127.0.0.1 --port 8000 --mount-path / --sse-path /sse
+su2-mcp --transport sse --host 127.0.0.1 --port 8000 --sse-path /sse
 ```
 
 The HTTP transports do not add authentication. Keep them bound to loopback;
