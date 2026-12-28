@@ -12,6 +12,5 @@ Supported transports
 - ``sse`` for server-sent events
 - ``streamable-http`` for FastMCP streamable HTTP mode
 
-The parser defaults to ``stdio``. Host/port/path options are propagated to the
-underlying FastMCP settings, with ``--mount-path`` only used by the SSE run
-mode.
+The parser defaults to ``stdio``. Host, port, and endpoint path options are
+passed to the FastMCP 4 runtime when the selected transport needs them.

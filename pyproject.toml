@@ -16,7 +16,8 @@ maintainers = [
 readme = "README.md"
 requires-python = ">=3.12"
 dependencies = [
-  "mcp>=1.22.0,<2",  # 2.x removed mcp.server.fastmcp; a fresh install broke at import until this pin
+  "fastmcp~=4.2.11",
+  "numpy>=1.26",
   "pydantic>=2.9.0",
 ]
 
@@ -28,6 +29,7 @@ Documentation = "https://cmudrc.github.io/su2-mcp/"
 
 [project.optional-dependencies]
 dev = [
+  "gmsh>=4.15.2",
   "pytest>=7.4",
   "pytest-cov>=4.1",
   "mypy>=1.11",
@@ -68,10 +70,6 @@ warn_unused_configs = true
 strict = true
 exclude = ["^build/"]
 mypy_path = "src"
-
-[[tool.mypy.overrides]]
-module = ["mcp.*"]
-ignore_missing_imports = true
 
 [[tool.mypy.overrides]]
 module = ["su2_mcp.cpacs_adapter", "gmsh"]

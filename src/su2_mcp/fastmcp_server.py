@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from importlib.metadata import PackageNotFoundError, version
 
-from mcp.server.fastmcp import FastMCP
+from fastmcp import FastMCP
 
 from . import tools
 
@@ -30,23 +30,26 @@ def build_server() -> FastMCP:
         APP_NAME,
         instructions=f"{APP_INSTRUCTIONS} Version: {_server_version()}.",
     )
-    server.add_tool(tools.ping)
-    server.add_tool(tools.create_su2_session)
-    server.add_tool(tools.close_su2_session)
-    server.add_tool(tools.get_session_info)
-    server.add_tool(tools.get_config_text)
-    server.add_tool(tools.parse_config)
-    server.add_tool(tools.update_config_entries)
-    server.add_tool(tools.set_mesh)
-    server.add_tool(tools.generate_mesh_from_step)
-    server.add_tool(tools.analyze_mesh)
-    server.add_tool(tools.run_su2_solver)
-    server.add_tool(tools.generate_deformed_mesh)
-    server.add_tool(tools.get_su2_status)
-    server.add_tool(tools.list_result_files)
-    server.add_tool(tools.get_result_file_base64)
-    server.add_tool(tools.read_history_csv)
-    server.add_tool(tools.sample_surface_solution)
+    for tool in (
+        tools.ping,
+        tools.create_su2_session,
+        tools.close_su2_session,
+        tools.get_session_info,
+        tools.get_config_text,
+        tools.parse_config,
+        tools.update_config_entries,
+        tools.set_mesh,
+        tools.generate_mesh_from_step,
+        tools.analyze_mesh,
+        tools.run_su2_solver,
+        tools.generate_deformed_mesh,
+        tools.get_su2_status,
+        tools.list_result_files,
+        tools.get_result_file_base64,
+        tools.read_history_csv,
+        tools.sample_surface_solution,
+    ):
+        server.tool(tool)
     return server
 
 

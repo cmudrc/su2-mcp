@@ -37,6 +37,18 @@ DYING = {
 }
 
 
+def _pretend_gmsh_is_available(monkeypatch) -> None:
+    """Let crash-path tests reach their mocked child without installing Gmsh."""
+    import importlib.util
+
+    real_find_spec = importlib.util.find_spec
+    monkeypatch.setattr(
+        importlib.util,
+        "find_spec",
+        lambda name, *args: object() if name == "gmsh" else real_find_spec(name, *args),
+    )
+
+
 def _dying_child(code: str):
     def command(step_path, su2_path, cfg_json, result_path):
         # like a real crash part-way: something was written, no result
@@ -66,6 +78,7 @@ def _box_step(path: Path) -> None:
 @pytest.mark.parametrize("how", sorted(DYING))
 def test_a_dying_mesher_is_a_structured_error(monkeypatch, tmp_path, how):
     code, ending = DYING[how]
+    _pretend_gmsh_is_available(monkeypatch)
     monkeypatch.setattr(mesh_child, "_child_command", _dying_child(code))
     monkeypatch.setattr(mesh_tools.shutil, "which", lambda _n: "/usr/bin/gmsh")
     step = tmp_path / "aircraft.step"
@@ -122,6 +135,7 @@ def test_a_mesh_from_a_process_that_then_dies_is_discarded(monkeypatch, tmp_path
 def test_run_adapter_reports_a_dying_mesher(monkeypatch, tmp_path):
     """The one-call CFD route (the gateway calls it in its own process)."""
     code, _ = DYING["exit"]
+    _pretend_gmsh_is_available(monkeypatch)
     monkeypatch.setattr(mesh_child, "_child_command", _dying_child(code))
     step = tmp_path / "aircraft.step"
     step.write_bytes(STEP)

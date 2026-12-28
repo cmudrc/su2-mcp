@@ -9,7 +9,8 @@ from su2_mcp import aero_sweep as s
 
 CPACS = """<?xml version="1.0"?>
 <cpacs><header><name>t</name><version>1</version><cpacsVersion>3.2</cpacsVersion></header>
-<vehicles><aircraft><model uID="m"><name>test</name><reference><area>122.4</area><length>4.2</length></reference>
+<vehicles><aircraft><model uID="m"><name>test</name>
+<reference><area>122.4</area><length>4.2</length></reference>
 <analysisResults><aero><solver>su2_cfd</solver><mach>0.78</mach><aoaDeg>2.0</aoaDeg>
 <coefficients><CL>0.0742</CL><CD>0.0213</CD><CD0>0.0211</CD0></coefficients></aero></analysisResults>
 </model></aircraft></vehicles></cpacs>"""

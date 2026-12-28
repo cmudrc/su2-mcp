@@ -84,7 +84,11 @@ def _wing_half_span(wing: ET.Element) -> float:
         if t is None:
             trans[uid] = (0.0, 0.0, 0.0)
         else:
-            trans[uid] = tuple(float(t.findtext(k) or 0.0) for k in ("x", "y", "z"))
+            trans[uid] = (
+                float(t.findtext("x") or 0.0),
+                float(t.findtext("y") or 0.0),
+                float(t.findtext("z") or 0.0),
+            )
 
     # Resolve the positioning chain: position(to) = position(from) + length * direction.
     pos: dict[str, tuple[float, float, float]] = {}
@@ -970,7 +974,8 @@ def run_adapter(
                         + "."
                     ),
                     "details": (
-                        "The CFD would run on an aircraft that contradicts its own file "
+                        "The CFD would run on an aircraft that contradicts "
+                        "its own file "
                         "and return plausible-looking coefficients for it. Fix the "
                         "geometry and export it again, or pass "
                         "ignore_geometry_findings=True to run anyway with the findings "
@@ -1289,7 +1294,7 @@ def _check_flight_condition(inputs: dict[str, Any]) -> dict[str, Any] | None:
     )
     for name, value, (lo, hi), unit in checks:
         try:
-            v = float(value)
+            v = float(str(value))
         except (TypeError, ValueError):
             v = math.nan
         if not (lo <= v <= hi):
@@ -1311,8 +1316,10 @@ def _check_flight_condition(inputs: dict[str, Any]) -> dict[str, Any] | None:
 
 
 def _isa_dynamic_pressure_pa(altitude_ft: float, mach: float) -> float:
-    """Dynamic pressure 0.5 rho V^2 from the ISA atmosphere (troposphere and
-    lower stratosphere, to 20 km) at the given geopotential altitude and Mach.
+    """Calculate dynamic pressure from the ISA atmosphere.
+
+    Uses 0.5 rho V^2 in the troposphere and lower stratosphere, to 20 km,
+    at the given geopotential altitude and Mach.
     """
     h = float(altitude_ft) * 0.3048
     if h <= 11000.0:
@@ -1323,7 +1330,7 @@ def _isa_dynamic_pressure_pa(altitude_ft: float, mach: float) -> float:
         pressure = 22632.06 * math.exp(-9.80665 * (h - 11000.0) / (287.05 * temp))
     rho = pressure / (287.05 * temp)
     speed = float(mach) * math.sqrt(1.4 * 287.05 * temp)
-    return 0.5 * rho * speed * speed
+    return float(0.5 * rho * speed * speed)
 
 
 #: A body cannot produce negative drag, and no aircraft in this regime reaches a

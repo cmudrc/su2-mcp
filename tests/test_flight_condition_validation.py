@@ -27,8 +27,12 @@ CPACS = (
     ],
 )
 def test_out_of_range_condition_is_a_structured_error(tmp_path, fc, param):
-    xml, res = run_adapter(CPACS, flight_conditions=fc, mesh_path="nonexistent.su2",
-                           output_dir=str(tmp_path))
+    xml, res = run_adapter(
+        CPACS,
+        flight_conditions=fc,
+        mesh_path="nonexistent.su2",
+        output_dir=str(tmp_path),
+    )
     assert res["success"] is False
     assert res["error"]["type"] == "invalid_input"
     assert res["error"]["parameter"] == param
@@ -37,7 +41,10 @@ def test_out_of_range_condition_is_a_structured_error(tmp_path, fc, param):
 
 
 def test_in_range_condition_reaches_the_geometry_check(tmp_path):
-    _, res = run_adapter(CPACS, flight_conditions={"mach": 0.78, "aoa": 2.0, "altitude_ft": 35000.0},
-                         output_dir=str(tmp_path))
+    _, res = run_adapter(
+        CPACS,
+        flight_conditions={"mach": 0.78, "aoa": 2.0, "altitude_ft": 35000.0},
+        output_dir=str(tmp_path),
+    )
     # No mesh and no STEP supplied: the next real check fires, not the range check.
     assert res["error"]["type"] == "missing_input"

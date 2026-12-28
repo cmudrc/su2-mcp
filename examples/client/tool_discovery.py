@@ -5,13 +5,16 @@ from __future__ import annotations
 import asyncio
 import json
 
+from fastmcp import Client
+
 from su2_mcp.fastmcp_server import build_server
 
 
 async def _main() -> None:
     """Run asynchronous discovery and print a stable JSON payload."""
     app = build_server()
-    tools = await app.list_tools()
+    async with Client(app) as client:
+        tools = await client.list_tools()
     payload = {
         "tool_count": len(tools),
         "tool_names": sorted(tool.name for tool in tools),
