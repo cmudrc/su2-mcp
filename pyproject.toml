@@ -17,6 +17,7 @@ readme = "README.md"
 requires-python = ">=3.12"
 dependencies = [
   "fastmcp~=4.2.11",
+  "numpy>=1.26",
   "pydantic>=2.9.0",
 ]
 
