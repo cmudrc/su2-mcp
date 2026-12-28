@@ -200,7 +200,9 @@ def test_generate_deformed_mesh_success_and_error_paths(
 
     assert calls[0] == {
         "solver": "SU2_DEF",
-        "config_path": session.SESSION_MANAGER.require(session_id).workdir / "def.cfg",
+        "config_path": (
+            session.SESSION_MANAGER.require(session_id).workdir / "def.cfg"
+        ).resolve(),
         "max_runtime_seconds": 77,
         "capture_log_lines": 200,
     }

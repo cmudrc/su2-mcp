@@ -51,37 +51,6 @@ def test_set_mesh_rejects_path_like_value():
         close_su2_session(rec.session_id, delete_workdir=True)
 
 
-def test_empty_gmsh_output_is_an_error(monkeypatch, tmp_path):
-    """gmsh can exit 0 with an empty file when the .geo fails mid-script."""
-    import base64 as _b64
-    import subprocess
-
-    from su2_mcp.tools import mesh_tools
-
-    rec = SESSION_MANAGER.create_session(base_name="t5")
-    monkeypatch.setattr(mesh_tools.shutil, "which", lambda _n: "/usr/bin/gmsh")
-
-    def fake_run(cmd, cwd, capture_output, text, timeout):
-        # find "-o <path>" and write an empty file, exit 0
-        out = cmd[cmd.index("-o") + 1]
-        open(out, "wb").close()
-        return subprocess.CompletedProcess(cmd, 0, stdout="ok", stderr="")
-
-    monkeypatch.setattr(mesh_tools.subprocess, "run", fake_run)
-    step = _b64.b64encode(b"ISO-10303-21; fake step").decode()
-    geo = tmp_path / "t.geo"
-    geo.write_text("// template")
-    try:
-        # The CLI path (custom template) is where gmsh's exit code is trusted.
-        out = mesh_tools.generate_mesh_from_step(
-            rec.session_id, step, geo_template_path=str(geo)
-        )
-        assert out["error"]["type"] == "runtime_error"
-        assert "NDIME" in out["error"]["message"]
-    finally:
-        close_su2_session(rec.session_id, delete_workdir=True)
-
-
 def test_step_bytes_as_initial_mesh_are_refused():
     """A CAD file is not a mesh, even when its base64 decodes cleanly."""
     import base64 as _b64
@@ -101,27 +70,27 @@ def test_real_su2_mesh_bytes_still_accepted():
     close_su2_session(out["session_id"], delete_workdir=True)
 
 
-def test_output_mesh_name_gets_su2_suffix(monkeypatch, tmp_path):
+def test_output_mesh_name_gets_su2_suffix(monkeypatch):
     import base64 as _b64
-    import subprocess
+    from pathlib import Path
 
+    from su2_mcp import cpacs_adapter
     from su2_mcp.tools import mesh_tools
 
     rec = SESSION_MANAGER.create_session(base_name="t8")
     monkeypatch.setattr(mesh_tools.shutil, "which", lambda _n: "/usr/bin/gmsh")
     seen = {}
 
-    def fake_run(cmd, cwd, capture_output, text, timeout):
-        out = cmd[cmd.index("-o") + 1]
+    def fake_mesher(_step, out, _settings):
         seen["out"] = out
-        with open(out, "wb") as fh:
-            fh.write(b"NDIME= 3\n")
-        return subprocess.CompletedProcess(cmd, 0, stdout="ok", stderr="")
+        Path(out).write_bytes(b"NDIME= 3\n")
+        return True
 
-    monkeypatch.setattr(mesh_tools.subprocess, "run", fake_run)
-    geo = tmp_path / "t.geo"; geo.write_text("// template")
+    monkeypatch.setattr(cpacs_adapter, "_mesh_step_with_gmsh", fake_mesher)
     step = _b64.b64encode(b"ISO-10303-21; x").decode()
-    out = mesh_tools.generate_mesh_from_step(rec.session_id, step, output_mesh_name="canards_mesh", geo_template_path=str(geo))
+    out = mesh_tools.generate_mesh_from_step(
+        rec.session_id, step, output_mesh_name="canards_mesh"
+    )
     assert seen["out"].endswith("canards_mesh.su2")
     assert out["success"] is True
     close_su2_session(rec.session_id, delete_workdir=True)

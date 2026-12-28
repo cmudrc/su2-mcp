@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import base64
+import re
 import shutil
 import tempfile
 import threading
@@ -11,6 +12,7 @@ from dataclasses import dataclass, field
 from pathlib import Path
 
 from su2_mcp.config_seed import seed_config_text
+from su2_mcp.path_safety import require_plain_filename
 
 
 @dataclass
@@ -37,9 +39,9 @@ class SessionRecord:
 
 
 def _decode_base64_content(value: str, param: str) -> bytes:
-    """Decode a base64 *content* argument, refusing values that are clearly
-    file names, paths or URIs.
+    """Decode a base64 content argument.
 
+    Refuse values that are clearly file names, paths or URIs.
     Found 2026-09-30 in a colleague's integration: a small planner passed
     "mesh.su2" as initial_mesh and a file:// URI as STEP content, and the
     only message back was base64's "Incorrect padding", which says nothing
@@ -69,7 +71,7 @@ def _decode_base64_content(value: str, param: str) -> bytes:
 
 
 def _require_su2_mesh_bytes(data: bytes, param: str) -> None:
-    """A mesh argument must actually be an SU2 mesh.
+    """Require a mesh argument to contain an SU2 mesh.
 
     2026-10-02: a model-driven client passed STEP geometry bytes as
     initial_mesh; they decode as valid base64, so the session happily held a
@@ -79,7 +81,11 @@ def _require_su2_mesh_bytes(data: bytes, param: str) -> None:
     """
     head = data.lstrip()[:16]
     if not head.startswith(b"NDIME"):
-        kind = "STEP geometry" if data.lstrip().startswith(b"ISO-10303-21") else "not an SU2 mesh"
+        kind = (
+            "STEP geometry"
+            if data.lstrip().startswith(b"ISO-10303-21")
+            else "not an SU2 mesh"
+        )
         raise ValueError(
             f"{param} must be base64 of an SU2 mesh file (starts with "
             f"'NDIME='); got {kind}. To mesh STEP geometry, call "
@@ -103,8 +109,12 @@ class SessionManager:
         mesh_file_name: str = "mesh.su2",
     ) -> SessionRecord:
         """Create a new SU2 session with optional seed files."""
+        mesh_file_name = require_plain_filename(mesh_file_name, "mesh_file_name")
         session_id = str(uuid.uuid4())
-        prefix = f"su2_{base_name}_" if base_name else "su2_session_"
+        safe_base_name = (
+            re.sub(r"[^A-Za-z0-9_.-]+", "_", base_name)[:80] if base_name else None
+        )
+        prefix = f"su2_{safe_base_name}_" if safe_base_name else "su2_session_"
         workdir = Path(tempfile.mkdtemp(prefix=prefix))
         config_path = workdir / "config.cfg"
 
@@ -135,6 +145,7 @@ class SessionManager:
         self, config_path: Path, mesh_file_name: str
     ) -> None:
         """Ensure the configuration declares the mesh filename."""
+        mesh_file_name = require_plain_filename(mesh_file_name, "mesh_file_name")
         existing = config_path.read_text().splitlines()
         updated = []
         mesh_key_written = False
@@ -178,6 +189,7 @@ class SessionManager:
     ) -> Path:
         """Persist a mesh to the session directory and update bookkeeping."""
         record = self.require(session_id)
+        mesh_file_name = require_plain_filename(mesh_file_name, "mesh_file_name")
         mesh_bytes = _decode_base64_content(mesh_base64, "mesh_base64")
         _require_su2_mesh_bytes(mesh_bytes, "mesh_base64")
         mesh_path = record.workdir / mesh_file_name
