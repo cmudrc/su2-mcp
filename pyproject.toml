@@ -29,6 +29,7 @@ Documentation = "https://cmudrc.github.io/su2-mcp/"
 
 [project.optional-dependencies]
 dev = [
+  "gmsh>=4.15.2",
   "pytest>=7.4",
   "pytest-cov>=4.1",
   "mypy>=1.11",
