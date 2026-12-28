@@ -88,7 +88,10 @@ def fit_polar(
     A = np.column_stack([np.ones_like(cl), cl**2])
     coef, *_ = np.linalg.lstsq(A, cd, rcond=None)
     cd0, k = float(coef[0]), float(coef[1])
-    method = f"least squares CD = CD0 + k CL^2 over {len(pts)} runs with aoa <= {aoa_max:g} deg"
+    method = (
+        f"least squares CD = CD0 + k CL^2 over {len(pts)} runs "
+        f"with aoa <= {aoa_max:g} deg"
+    )
     pinned = False
     if cd0 < 0.0:
         # Inviscid drag on these meshes is tiny at low lift and climbs
@@ -98,7 +101,10 @@ def fit_polar(
         # the method says so and the points stay in the file unchanged.
         cd0, pinned = 0.0, True
         k = float(np.sum(cd * cl**2) / np.sum(cl**4))
-        method += "; the free fit gave a negative CD0, so CD0 is pinned at 0 and k refitted with CD0 = 0"
+        method += (
+            "; the free fit gave a negative CD0, so CD0 is pinned at 0 "
+            "and k refitted with CD0 = 0"
+        )
     fitted = cd0 + k * cl**2
     return {
         "CD0": cd0,
@@ -132,7 +138,10 @@ def fit_lift_curve(
         "r_squared": _r2(cl, A @ coef),
         "n_points": len(pts),
         "aoa_range_deg": [float(aoa.min()), float(aoa.max())],
-        "method": f"least squares CL = CL0 + a alpha over {len(pts)} runs with aoa <= {aoa_max:g} deg",
+        "method": (
+            f"least squares CL = CL0 + a alpha over {len(pts)} runs "
+            f"with aoa <= {aoa_max:g} deg"
+        ),
     }
 
 
@@ -253,9 +262,12 @@ def write_sweep_to_cpacs(
         ET.SubElement(
             l_el, "aoaRangeDeg"
         ).text = f"{lc['aoa_range_deg'][0]:g} {lc['aoa_range_deg'][1]:g}"
+    point_count = len(sweep.get("points", []))
     modification = (
-        f"su2-mcp wrote analysisResults/aeroSweep/{sweep['uid']} ({len(sweep.get('points', []))} Euler runs at "
-        f"Mach {sweep.get('mach')}, {sweep.get('mesh_rule')}, {sweep.get('mesh_cells')} cells, {sweep.get('machine')})"
+        f"su2-mcp wrote analysisResults/aeroSweep/{sweep['uid']} "
+        f"({point_count} Euler runs at Mach {sweep.get('mach')}, "
+        f"{sweep.get('mesh_rule')}, {sweep.get('mesh_cells')} cells, "
+        f"{sweep.get('machine')})"
     )
     _append_header_update(root, modification, creator or _creator_label())
     return ET.tostring(root, encoding="unicode", xml_declaration=True)
@@ -296,9 +308,9 @@ def read_sweeps(cpacs_xml: str) -> list[dict[str, Any]]:
             )
         if sweep.get("mesh_cells") is not None:
             sweep["mesh_cells"] = int(sweep["mesh_cells"])
-        points = []
+        points: list[dict[str, Any]] = []
         for p_el in el.findall("points/point"):
-            p = {}
+            p: dict[str, Any] = {}
             for key, tag in _POINT_TAGS.items():
                 txt = p_el.findtext(tag)
                 if txt is None:
@@ -358,7 +370,10 @@ def _interp(
         return {
             "error": {
                 "type": "outside_stored_range",
-                "message": f"{x_key} = {x:g} is outside the stored runs ({xs[0]:g} to {xs[-1]:g}); nothing is extrapolated."
+                "message": (
+                    f"{x_key} = {x:g} is outside the stored runs "
+                    f"({xs[0]:g} to {xs[-1]:g}); nothing is extrapolated."
+                )
                 if pts
                 else "no stored runs",
             }
@@ -370,7 +385,7 @@ def _interp(
                 "basis": "exact",
                 "derived_from": [f"stored run at aoa {p['aoa_deg']:g} deg"],
             }
-    for lo, hi in zip(pts, pts[1:]):
+    for lo, hi in zip(pts, pts[1:], strict=False):
         if lo[x_key] <= x <= hi[x_key]:
             t = (x - lo[x_key]) / (hi[x_key] - lo[x_key])
             out = {
@@ -415,7 +430,7 @@ def lookup(
         out["at_aoa_deg"] = {"aoa_deg": float(at_aoa_deg), **res}
     if at_cl is not None:
         # inverse on CL: use the rising part of the lift curve only
-        rising = []
+        rising: list[dict[str, Any]] = []
         for p in points:
             if rising and p["CL"] <= rising[-1]["CL"]:
                 break

@@ -38,7 +38,10 @@ def test_run_adapter_reports_lift_force_with_its_basis(
     monkeypatch.setattr(
         cpacs_adapter,
         "_run_su2_cfd",
-        lambda workdir, config_name, timeout=600: {"runtime_seconds": 0.1, "log_tail": ""},
+        lambda workdir, config_name, timeout=600: {
+            "runtime_seconds": 0.1,
+            "log_tail": "",
+        },
     )
     monkeypatch.setattr(
         cpacs_adapter, "_parse_history", lambda history_file: {"CL": 0.178, "CD": 0.74}
@@ -75,7 +78,10 @@ def test_no_force_when_coefficients_are_missing(
     monkeypatch.setattr(
         cpacs_adapter,
         "_run_su2_cfd",
-        lambda workdir, config_name, timeout=600: {"runtime_seconds": 0.1, "log_tail": ""},
+        lambda workdir, config_name, timeout=600: {
+            "runtime_seconds": 0.1,
+            "log_tail": "",
+        },
     )
     monkeypatch.setattr(
         cpacs_adapter, "_parse_history", lambda history_file: {"CL": None, "CD": None}
@@ -85,6 +91,8 @@ def test_no_force_when_coefficients_are_missing(
         "<reference><area>1.0</area><length>1.0</length></reference>"
         "</model></aircraft></vehicles></cpacs>"
     )
-    xml, results = run_adapter(cpacs, mesh_path=str(mesh), output_dir=str(tmp_path / "o"))
+    xml, results = run_adapter(
+        cpacs, mesh_path=str(mesh), output_dir=str(tmp_path / "o")
+    )
     assert "lift_force_N" not in results
     assert ET.fromstring(xml).find(".//aero/liftForceN") is None

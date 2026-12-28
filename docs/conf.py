@@ -27,11 +27,6 @@ extensions = [
 autodoc_typehints = "none"
 autosummary_generate = True
 autosummary_imported_members = True
-autodoc_mock_imports = [
-    "mcp",
-    "mcp.server",
-    "mcp.server.fastmcp",
-]
 nitpick_ignore = [
     ("py:class", "argparse.ArgumentParser"),
     ("py:class", "collections.abc.Sequence"),
