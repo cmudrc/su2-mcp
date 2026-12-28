@@ -47,15 +47,18 @@ su2-mcp --transport stdio
 ### HTTP transports
 
 ```bash
-su2-mcp --transport http --host 0.0.0.0 --port 8002 --path /mcp
-su2-mcp --transport streamable-http --host 0.0.0.0 --port 8002 --streamable-http-path /mcp
+su2-mcp --transport http --host 127.0.0.1 --port 8002 --path /mcp
+su2-mcp --transport streamable-http --host 127.0.0.1 --port 8002 --streamable-http-path /mcp
 ```
 
 ### Server-Sent Events (SSE)
 
 ```bash
-su2-mcp --transport sse --host 0.0.0.0 --port 8000 --mount-path / --sse-path /sse
+su2-mcp --transport sse --host 127.0.0.1 --port 8000 --mount-path / --sse-path /sse
 ```
+
+The HTTP transports do not add authentication. Keep them bound to loopback;
+do not expose them directly to a network.
 
 Programmatic entrypoints are available from `su2_mcp.main`.
 

@@ -4,6 +4,7 @@ from __future__ import annotations
 
 from su2_mcp.config_seed import REQUIRED_FOR_SU2_CFD, missing_required_keys
 from su2_mcp.config_utils import parse_config_file
+from su2_mcp.path_safety import require_plain_filename, resolve_session_path
 from su2_mcp.su2_runner import SU2Runner, build_last_run_metadata
 from su2_mcp.tools.session import SESSION_MANAGER, _error
 
@@ -53,7 +54,9 @@ def run_su2_solver(
     try:
         record = SESSION_MANAGER.require(session_id)
         config_path = (
-            record.workdir / config_override_path
+            resolve_session_path(
+                record.workdir, config_override_path, "config_override_path"
+            )
             if config_override_path
             else record.config_path
         )
@@ -90,6 +93,8 @@ def run_su2_solver(
         return result
     except KeyError as exc:
         return _error(str(exc), error_type="not_found")
+    except ValueError as exc:
+        return _error(str(exc), error_type="invalid_input")
     except Exception as exc:  # pragma: no cover
         return _error("Failed to run solver", details=str(exc))
 
@@ -104,8 +109,11 @@ def generate_deformed_mesh(
     try:
         record = SESSION_MANAGER.require(session_id)
         config_path = (
-            record.workdir / def_config_path if def_config_path else record.config_path
+            resolve_session_path(record.workdir, def_config_path, "def_config_path")
+            if def_config_path
+            else record.config_path
         )
+        output_mesh_name = require_plain_filename(output_mesh_name, "output_mesh_name")
         runner = SU2Runner(record.workdir)
         result = runner.run(
             "SU2_DEF", config_path, max_runtime_seconds, capture_log_lines=200
@@ -125,6 +133,8 @@ def generate_deformed_mesh(
         return result_payload
     except KeyError as exc:
         return _error(str(exc), error_type="not_found")
+    except ValueError as exc:
+        return _error(str(exc), error_type="invalid_input")
     except Exception as exc:  # pragma: no cover
         return _error("Failed to generate deformed mesh", details=str(exc))
 
